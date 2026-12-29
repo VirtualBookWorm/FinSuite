@@ -3,6 +3,7 @@
  */
 
 window.addEventListener('DOMContentLoaded', () => {
+  initTheme();
   const dateInput = document.getElementById('exp-date');
   if (dateInput) {
     dateInput.value = new Date().toISOString().split('T')[0];
