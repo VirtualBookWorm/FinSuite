@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinSuite — Investment, Loan & Expense Utility</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & AutoTable for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle custom scrollbars & range slider styling */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #4338ca;
+    }
+
+    input[type="range"].emerald-slider::-webkit-slider-thumb {
+      background: #10b981;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    }
+
+    .section-fade {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Print fallback styling */
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- App Logo & Brand -->
+        <button onclick="navigate('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+            <!-- Unique Minimalist Geometric Hexagonal Prism / Diamond "F" Monogram -->
+            <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="#1e293b" stroke="#4f46e5" stroke-width="1.5"/>
+              <polygon points="18,2 32,10 18,18 4,10" fill="#4f46e5" fill-opacity="0.28"/>
+              <path d="M12 11H24L22 14.5H15.8V17.2H21.2L19.4 20.5H15.8V26H12V11Z" fill="#10b981"/>
+              <polygon points="24,11 26.5,12.5 24.5,16 22,14.5" fill="#6366f1"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-bold tracking-tight leading-none flex items-center gap-1.5">
+              FinSuite
+            </div>
+            <div class="text-[11px] text-slate-400 font-medium mt-0.5">Personal Finance Utility</div>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
+          <button data-nav="home" onclick="navigate('home')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Home
+          </button>
+          <button data-nav="sip" onclick="navigate('sip')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            Investment / SIP
+          </button>
+          <button data-nav="loan" onclick="navigate('loan')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            Loan & EMI
+          </button>
+          <button data-nav="split" onclick="navigate('split')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Split Expenses
+          </button>
+        </nav>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-toggle" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-slate-900 border-t border-slate-800 px-4 py-3 space-y-1">
+      <button data-nav="home" onclick="navigate('home'); toggleMobileMenu()" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5">Home</button>
+      <button data-nav="sip" onclick="navigate('sip'); toggleMobileMenu()" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5">Investment / SIP Calculator</button>
+      <button data-nav="loan" onclick="navigate('loan'); toggleMobileMenu()" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5">Loan & EMI Calculator</button>
+      <button data-nav="split" onclick="navigate('split'); toggleMobileMenu()" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5">Split Expenses (Offline)</button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== SECTION 1: HOME ==================== -->
+    <section id="section-home" class="section-fade space-y-8">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-8 sm:p-12 shadow-xl">
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl"></div>
+        <div class="relative z-10 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-emerald-300 mb-5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            100% Private & Offline-Ready • Zero Login Required
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            Smart Financial Planning &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-emerald-300">Expense Splitting</span>
+          </h1>
+          <p class="mt-4 text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+            An all-in-one professional utility suite built for clarity. Forecast your mutual fund wealth, check your exact loan eligibility &amp; EMI schedules, and split group expenses offline with instant PDF &amp; CSV reports.
+          </p>
+          <div class="mt-7 flex flex-wrap gap-3">
+            <button onclick="navigate('sip')" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2">
+              Start Calculating
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+            <button onclick="navigate('split')" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm transition-all">
+              Open Split Expenses
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature Navigation Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1: Investment / SIP -->
+        <div onclick="navigate('sip')" class="group cursor-pointer glass-card rounded-2xl p-6 hover:border-indigo-300 hover:shadow-lg transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">Investment &amp; SIP Calculator</h2>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Plan SIP or Lumpsum investments with optional annual step-up. Visualize invested capital vs. compounded wealth via interactive year-by-year charts.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center text-sm font-semibold text-indigo-600 group-hover:translate-x-1 transition-transform">
+            Open Calculator
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+
+        <!-- Card 2: Loan & EMI -->
+        <div onclick="navigate('loan')" class="group cursor-pointer glass-card rounded-2xl p-6 hover:border-emerald-300 hover:shadow-lg transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">Loan &amp; EMI Calculator</h2>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Estimate your maximum loan eligibility for Home, Car, Education &amp; Personal loans using credit score &amp; FOIR, plus full EMI amortization schedules.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center text-sm font-semibold text-emerald-600 group-hover:translate-x-1 transition-transform">
+            Check Eligibility &amp; EMI
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+
+        <!-- Card 3: Split Expenses -->
+        <div onclick="navigate('split')" class="group cursor-pointer glass-card rounded-2xl p-6 hover:border-slate-400 hover:shadow-lg transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mb-4 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">Split Expenses</h2>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Offline-friendly Splitwise alternative stored securely in your browser. Supports Equal, Exact &amp; Percentage splits with CSV &amp; PDF export.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center text-sm font-semibold text-slate-800 group-hover:translate-x-1 transition-transform">
+            Manage Expenses
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: INVESTMENT & SIP CALCULATOR ==================== -->
+    <section id="section-sip" class="hidden section-fade space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Investment &amp; SIP Calculator</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Combined Monthly SIP + One-Time Lumpsum wealth projection with post-tax capital gains estimation.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Inputs Panel -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-6 space-y-5">
+          <!-- One-Time Lumpsum Amount -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-semibold text-slate-700">One-Time Lumpsum</label>
+              <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 border border-slate-200 focus-within:border-indigo-500 focus-within:bg-white">
+                <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                <input id="inp-sip-lumpsum" type="number" min="0" max="50000000" step="5000" value="100000" class="w-24 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-sip-lumpsum', 'rng-sip-lumpsum', calculateSIP)" />
+              </div>
+            </div>
+            <input id="rng-sip-lumpsum" type="range" min="0" max="2500000" step="5000" value="100000" oninput="syncFromRange('rng-sip-lumpsum', 'inp-sip-lumpsum', calculateSIP)" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>₹0</span><span>₹25,00,000</span></div>
+          </div>
+
+          <!-- Monthly SIP Amount -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-semibold text-slate-700">Monthly SIP Amount</label>
+              <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 border border-slate-200 focus-within:border-indigo-500 focus-within:bg-white">
+                <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                <input id="inp-sip-monthly" type="number" min="0" max="5000000" step="500" value="15000" class="w-24 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-sip-monthly', 'rng-sip-monthly', calculateSIP)" />
+              </div>
+            </div>
+            <input id="rng-sip-monthly" type="range" min="0" max="200000" step="500" value="15000" oninput="syncFromRange('rng-sip-monthly', 'inp-sip-monthly', calculateSIP)" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>₹0</span><span>₹2,00,000</span></div>
+          </div>
+
+          <!-- Expected Return Rate -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-semibold text-slate-700">Expected Return Rate (p.a.)</label>
+              <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 border border-slate-200 focus-within:border-indigo-500 focus-within:bg-white">
+                <input id="inp-inv-rate" type="number" min="1" max="30" step="0.5" value="12" class="w-16 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-inv-rate', 'rng-inv-rate', calculateSIP)" />
+                <span class="text-sm font-semibold text-slate-500 ml-1">%</span>
+              </div>
+            </div>
+            <input id="rng-inv-rate" type="range" min="1" max="30" step="0.5" value="12" oninput="syncFromRange('rng-inv-rate', 'inp-inv-rate', calculateSIP)" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>1%</span><span>30%</span></div>
+          </div>
+
+          <!-- Time Period & Step-Up -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">Time Period</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-2.5 py-1 border border-slate-200">
+                  <input id="inp-inv-months" type="number" min="1" max="480" step="1" value="180" class="w-12 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-inv-months', 'rng-inv-months', calculateSIP)" />
+                  <span class="text-xs font-semibold text-slate-500 ml-1">Mo</span>
+                </div>
+              </div>
+              <input id="rng-inv-months" type="range" min="1" max="480" step="1" value="180" oninput="syncFromRange('rng-inv-months', 'inp-inv-months', calculateSIP)" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>1 Mo</span>
+                <span id="lbl-inv-years-equiv" class="font-medium text-indigo-600">15.0 Yrs</span>
+                <span>480 Mo</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">SIP Step-Up</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-2.5 py-1 border border-slate-200">
+                  <input id="inp-inv-stepup" type="number" min="0" max="30" step="1" value="5" class="w-10 bg-transparent text-right text-sm font-bold text-emerald-700 focus:outline-none" oninput="syncFromInput('inp-inv-stepup', 'rng-inv-stepup', calculateSIP)" />
+                  <span class="text-xs font-semibold text-slate-500 ml-1">%</span>
+                </div>
+              </div>
+              <input id="rng-inv-stepup" class="emerald-slider" type="range" min="0" max="30" step="1" value="5" oninput="syncFromRange('rng-inv-stepup', 'inp-inv-stepup', calculateSIP)" />
+            </div>
+          </div>
+
+          <!-- Tax Estimation Settings -->
+          <div class="pt-3 border-t border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Tax Estimation Settings</label>
+              <span id="lbl-holding-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Pre-Tax</span>
+            </div>
+
+            <!-- Asset Class Selector -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-semibold text-slate-500 block mb-1">Asset Category</label>
+                <select id="sel-tax-category" onchange="onTaxCategoryChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="none" selected>No Tax (Pre-Tax Return)</option>
+                  <option value="equity">Equity / Equity MF</option>
+                  <option value="debt">Debt Funds / Bonds</option>
+                  <option value="liquid">Liquid / Money Market</option>
+                  <option value="commodities">Commodities (Gold/Silver)</option>
+                  <option value="custom">Custom Tax Rate</option>
+                </select>
+              </div>
+
+              <!-- Sub-option: Equity STCG / LTCG -->
+              <div id="tax-sub-equity" class="hidden">
+                <label class="text-[11px] font-semibold text-slate-500 block mb-1">Gain Type</label>
+                <select id="sel-equity-type" onchange="calculateSIP()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="ltcg">LTCG (12.5% above ₹1.25L)</option>
+                  <option value="stcg">STCG (20% flat)</option>
+                </select>
+              </div>
+
+              <!-- Sub-option: Debt / Liquid Income Slab -->
+              <div id="tax-sub-slab" class="hidden">
+                <label class="text-[11px] font-semibold text-slate-500 block mb-1">Income Tax Slab</label>
+                <select id="sel-tax-slab" onchange="calculateSIP()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="0">0% (Exempt)</option>
+                  <option value="5">5% Slab</option>
+                  <option value="10">10% Slab</option>
+                  <option value="15">15% Slab</option>
+                  <option value="20">20% Slab</option>
+                  <option value="30" selected>30% Slab</option>
+                </select>
+              </div>
+
+              <!-- Sub-option: Commodities -->
+              <div id="tax-sub-commodities" class="hidden">
+                <label class="text-[11px] font-semibold text-slate-500 block mb-1">Commodity Tax Type</label>
+                <select id="sel-commodity-type" onchange="calculateSIP()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="ltcg">LTCG (12.5% — >12/24 Mo)</option>
+                  <option value="stcg_slab">STCG (As per Income Slab)</option>
+                </select>
+              </div>
+
+              <!-- Sub-option: Custom Tax Rate -->
+              <div id="custom-tax-wrapper" class="hidden">
+                <label class="text-[11px] font-semibold text-slate-500 block mb-1">Custom Rate on Gains</label>
+                <div class="flex items-center bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-300">
+                  <input id="inp-custom-tax" type="number" min="0" max="50" step="0.5" value="15" class="w-full bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="calculateSIP()" />
+                  <span class="text-xs font-semibold text-slate-500 ml-1.5">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results & Charts Panel -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-4">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Invested</div>
+              <div id="res-sip-invested" class="text-xl font-bold text-slate-900 mt-1">₹0</div>
+              <div id="res-sip-invested-sub" class="text-[11px] text-slate-400 mt-0.5">Lumpsum + SIP</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-l-4 border-l-indigo-500">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pre-Tax Gains</div>
+              <div id="res-sip-returns" class="text-xl font-bold text-indigo-600 mt-1">₹0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Maturity: <span id="res-sip-pretax-total" class="font-semibold text-slate-600">₹0</span></div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Est. Tax Deduction</div>
+              <div id="res-sip-tax" class="text-xl font-bold text-amber-600 mt-1">₹0</div>
+              <div id="res-sip-tax-note" class="text-[11px] text-slate-400 mt-0.5">Equity LTCG</div>
+            </div>
+          </div>
+
+          <!-- Post-Tax Highlight Banner -->
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-slate-900 text-white p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Post-Tax Net Maturity Value</div>
+              <div id="res-sip-total" class="text-2xl sm:text-3xl font-extrabold mt-1">₹0</div>
+            </div>
+            <div class="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-white/15">
+              <div class="text-xs text-slate-300">Post-Tax Net Gains</div>
+              <div id="res-sip-net-gains" class="text-lg font-bold text-emerald-400 mt-0.5">₹0</div>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div class="md:col-span-5 glass-card rounded-2xl p-5 flex flex-col items-center justify-center">
+              <h3 class="text-sm font-semibold text-slate-700 mb-3 self-start">Value Breakdown</h3>
+              <div class="w-48 h-48 relative">
+                <canvas id="sipDoughnutChart"></canvas>
+              </div>
+            </div>
+            <div class="md:col-span-7 glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-semibold text-slate-700 mb-3">Year-by-Year Growth Projection</h3>
+              <div class="h-48 relative">
+                <canvas id="sipGrowthChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: LOAN & EMI CALCULATOR ==================== -->
+    <section id="section-loan" class="hidden section-fade space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Loan &amp; EMI Calculator</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Check your borrowing eligibility or calculate exact monthly EMIs with amortization schedules.</p>
+        </div>
+        <!-- Sub-section Segmented Control -->
+        <div class="inline-flex p-1 bg-slate-200/80 rounded-xl w-fit">
+          <button id="btn-loan-tab-elig" onclick="setLoanSubTab('eligibility')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">Loan Eligibility</button>
+          <button id="btn-loan-tab-emi" onclick="setLoanSubTab('emi')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">EMI Calculator</button>
+        </div>
+      </div>
+
+      <!-- SUB-SECTION 3A: LOAN ELIGIBILITY -->
+      <div id="loan-sub-eligibility" class="space-y-6">
+        <!-- Loan Type Pills -->
+        <div class="flex flex-wrap gap-2">
+          <button data-ltype="home" onclick="selectLoanType('home')" class="loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border">🏠 Home Loan</button>
+          <button data-ltype="car" onclick="selectLoanType('car')" class="loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border">🚗 Car Loan</button>
+          <button data-ltype="education" onclick="selectLoanType('education')" class="loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border">🎓 Education Loan</button>
+          <button data-ltype="personal" onclick="selectLoanType('personal')" class="loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border">💼 Personal Loan</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Inputs -->
+          <div class="lg:col-span-6 glass-card rounded-2xl p-6 space-y-5">
+            <!-- Monthly Net Income -->
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">Monthly Net Income</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1 border border-slate-200">
+                  <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                  <input id="inp-elig-income" type="number" min="10000" max="5000000" step="5000" value="100000" class="w-24 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-elig-income', 'rng-elig-income', calculateEligibility)" />
+                </div>
+              </div>
+              <input id="rng-elig-income" type="range" min="15000" max="1000000" step="5000" value="100000" oninput="syncFromRange('rng-elig-income', 'inp-elig-income', calculateEligibility)" />
+            </div>
+
+            <!-- Existing EMIs -->
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">Existing Running EMIs</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1 border border-slate-200">
+                  <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                  <input id="inp-elig-existing" type="number" min="0" max="1000000" step="1000" value="10000" class="w-24 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-elig-existing', 'rng-elig-existing', calculateEligibility)" />
+                </div>
+              </div>
+              <input id="rng-elig-existing" type="range" min="0" max="300000" step="1000" value="10000" oninput="syncFromRange('rng-elig-existing', 'inp-elig-existing', calculateEligibility)" />
+            </div>
+
+            <!-- Credit Score -->
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                  Credit Score (CIBIL)
+                  <span id="badge-credit-tier" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Good (750)</span>
+                </label>
+                <input id="inp-elig-score" type="number" min="300" max="900" step="5" value="750" class="w-16 bg-slate-100 rounded-lg px-2.5 py-1 border border-slate-200 text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-elig-score', 'rng-elig-score', calculateEligibility)" />
+              </div>
+              <input id="rng-elig-score" class="emerald-slider" type="range" min="300" max="900" step="5" value="750" oninput="syncFromRange('rng-elig-score', 'inp-elig-score', calculateEligibility)" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>300 (Poor)</span><span>650</span><span>750+ (Best Rates)</span><span>900</span></div>
+            </div>
+
+            <!-- Tenure -->
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">Expected Loan Tenure (Years)</label>
+                <input id="inp-elig-tenure" type="number" min="1" max="30" value="20" class="w-16 bg-slate-100 rounded-lg px-2.5 py-1 border border-slate-200 text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-elig-tenure', 'rng-elig-tenure', calculateEligibility)" />
+              </div>
+              <input id="rng-elig-tenure" type="range" min="1" max="30" step="1" value="20" oninput="syncFromRange('rng-elig-tenure', 'inp-elig-tenure', calculateEligibility)" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>1 Yr</span><span id="lbl-elig-max-tenure">Max: 30 Yrs</span></div>
+            </div>
+
+            <!-- Down Payment Budget -->
+            <div id="downpayment-wrapper">
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-sm font-semibold text-slate-700">Down Payment Budget</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1 border border-slate-200">
+                  <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                  <input id="inp-elig-dp" type="number" min="0" max="50000000" step="25000" value="1000000" class="w-24 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-elig-dp', 'rng-elig-dp', calculateEligibility)" />
+                </div>
+              </div>
+              <input id="rng-elig-dp" type="range" min="0" max="10000000" step="25000" value="1000000" oninput="syncFromRange('rng-elig-dp', 'inp-elig-dp', calculateEligibility)" />
+            </div>
+          </div>
+
+          <!-- Results -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 shadow-lg">
+              <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300" id="lbl-elig-type-title">Home Loan Eligibility</div>
+              <div class="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight" id="res-elig-loan">₹0</div>
+              <div class="mt-4 pt-4 border-t border-white/15 grid grid-cols-2 gap-4">
+                <div>
+                  <div class="text-xs text-slate-400">Max Affordable EMI</div>
+                  <div class="text-lg font-bold text-emerald-400 mt-0.5" id="res-elig-emi">₹0 / mo</div>
+                </div>
+                <div id="res-asset-box">
+                  <div class="text-xs text-slate-400">Total Property / Asset Value</div>
+                  <div class="text-lg font-bold text-white mt-0.5" id="res-elig-asset">₹0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Assumptions Breakdown -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <h3 class="text-sm font-bold text-slate-800">Calculation Assumptions &amp; Factors</h3>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-xs text-slate-500">Applied FOIR Limit</div>
+                  <div class="font-bold text-slate-900 mt-0.5" id="res-elig-foir">55% of Income</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-xs text-slate-500">Score Rate Adjustment</div>
+                  <div class="font-bold text-emerald-600 mt-0.5" id="res-elig-adj">0.0% (Standard)</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 col-span-2">
+                  <div class="text-xs text-slate-500">Indicative Interest Rate (Auto-Applied)</div>
+                  <div class="font-bold text-indigo-700 mt-0.5" id="res-elig-effrate">~8.50% p.a.</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5" id="res-elig-rate-note">Estimated using ~8.50% p.a. indicative rate based on loan type &amp; credit score.</div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                FOIR (Fixed Obligation to Income Ratio) determines how much of your monthly net income can safely go toward total EMIs. Higher credit scores unlock better FOIR limits and lower interest rates.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-SECTION 3B: EMI CALCULATOR -->
+      <div id="loan-sub-emi" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Inputs -->
+          <div class="lg:col-span-5 glass-card rounded-2xl p-6 space-y-6">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-semibold text-slate-700">Loan Amount</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 border border-slate-200">
+                  <span class="text-sm font-semibold text-slate-500 mr-1">₹</span>
+                  <input id="inp-emi-amount" type="number" min="10000" max="100000000" step="10000" value="2500000" class="w-28 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-emi-amount', 'rng-emi-amount', calculateEMI)" />
+                </div>
+              </div>
+              <input id="rng-emi-amount" type="range" min="50000" max="20000000" step="50000" value="2500000" oninput="syncFromRange('rng-emi-amount', 'inp-emi-amount', calculateEMI)" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-semibold text-slate-700">Interest Rate (p.a.)</label>
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 border border-slate-200">
+                  <input id="inp-emi-rate" type="number" min="1" max="30" step="0.1" value="8.75" class="w-16 bg-transparent text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-emi-rate', 'rng-emi-rate', calculateEMI)" />
+                  <span class="text-sm font-semibold text-slate-500 ml-1">%</span>
+                </div>
+              </div>
+              <input id="rng-emi-rate" type="range" min="1" max="25" step="0.1" value="8.75" oninput="syncFromRange('rng-emi-rate', 'inp-emi-rate', calculateEMI)" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-semibold text-slate-700">Loan Tenure</label>
+                <div class="flex items-center gap-2">
+                  <input id="inp-emi-tenure" type="number" min="1" max="360" value="20" class="w-16 bg-slate-100 rounded-lg px-2.5 py-1.5 border border-slate-200 text-right text-sm font-bold text-slate-900 focus:outline-none" oninput="syncFromInput('inp-emi-tenure', 'rng-emi-tenure', calculateEMI)" />
+                  <div class="inline-flex bg-slate-200 rounded-lg p-0.5 text-xs font-semibold">
+                    <button id="btn-tenure-yr" onclick="setEmiTenureUnit('yr')" class="px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm">Yr</button>
+                    <button id="btn-tenure-mo" onclick="setEmiTenureUnit('mo')" class="px-2.5 py-1 rounded-md text-slate-600">Mo</button>
+                  </div>
+                </div>
+              </div>
+              <input id="rng-emi-tenure" type="range" min="1" max="30" step="1" value="20" oninput="syncFromRange('rng-emi-tenure', 'inp-emi-tenure', calculateEMI)" />
+            </div>
+          </div>
+
+          <!-- Outputs & Doughnut -->
+          <div class="lg:col-span-7 glass-card rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+            <div class="space-y-4">
+              <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100">
+                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Monthly EMI</div>
+                <div id="res-emi-monthly" class="text-3xl font-extrabold text-slate-900 mt-1">₹22,093</div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-xs text-slate-500">Total Interest</div>
+                  <div id="res-emi-interest" class="text-base font-bold text-amber-600 mt-0.5">₹28,02,253</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-xs text-slate-500">Total Payment</div>
+                  <div id="res-emi-total" class="text-base font-bold text-slate-900 mt-0.5">₹53,02,253</div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-center">
+              <div class="w-48 h-48 relative">
+                <canvas id="emiDoughnutChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Amortization Schedule -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <button onclick="toggleAmortization()" class="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Year-by-Year Amortization Schedule</h3>
+              <p class="text-xs text-slate-500">Click to expand or collapse annual Principal vs. Interest breakdown.</p>
+            </div>
+            <svg id="amort-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="amort-table-container" class="hidden border-t border-slate-200 max-h-80 overflow-y-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0">
+                <tr>
+                  <th class="px-6 py-3">Year</th>
+                  <th class="px-6 py-3 text-right">Principal Paid</th>
+                  <th class="px-6 py-3 text-right">Interest Paid</th>
+                  <th class="px-6 py-3 text-right">Closing Balance</th>
+                </tr>
+              </thead>
+              <tbody id="amort-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: SPLIT EXPENSES ==================== -->
+    <section id="section-split" class="hidden section-fade space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Split Expenses</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Offline-friendly group expense tracker stored locally in your browser. Zero login needed.</p>
+        </div>
+        <!-- Export Buttons -->
+        <div class="flex flex-wrap gap-2 no-print">
+          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center gap-2 shadow-sm transition-all">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Export CSV
+          </button>
+          <button onclick="exportPDF()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition-all">
+            <svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            Export PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Storage Monitor Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+        <div class="flex-1">
+          <div class="flex justify-between text-xs font-semibold mb-1.5">
+            <span class="text-slate-700 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+              Local Browser Storage Usage
+            </span>
+            <span id="storage-usage-text" class="text-slate-500">0.00 KB / 5,120 KB (0.0%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="storage-usage-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 1%"></div>
+          </div>
+        </div>
+        <button onclick="openCleanupModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors whitespace-nowrap">
+          Clean Up / Reset Data
+        </button>
+      </div>
+
+      <!-- People + Add Expense Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Participants & Add Expense -->
+        <div class="lg:col-span-5 space-y-6 no-print">
+          <!-- Participants Card -->
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Participants</h3>
+            <div class="flex gap-2 mb-3">
+              <input id="inp-person-name" type="text" placeholder="Add person (e.g., Rohan)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') addPerson()" />
+              <button onclick="addPerson()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Add</button>
+            </div>
+            <div id="participants-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Add Expense Form -->
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">Add New Expense</h3>
+            <div class="space-y-3">
+              <input id="exp-desc" type="text" placeholder="Description (e.g., Dinner at Cafe)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" />
+              <div class="grid grid-cols-2 gap-3">
+                <div class="relative">
+                  <span class="absolute left-3 top-2 text-sm font-semibold text-slate-400">₹</span>
+                  <input id="exp-amount" type="number" min="0" step="0.01" placeholder="Amount" class="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" oninput="renderSplitCustomInputs()" />
+                </div>
+                <input id="exp-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <select id="exp-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="Food">🍔 Food</option>
+                  <option value="Travel">✈️ Travel</option>
+                  <option value="Bills">💡 Bills</option>
+                  <option value="Rent">🏠 Rent</option>
+                  <option value="Shopping">🛍️ Shopping</option>
+                  <option value="Other">📦 Other</option>
+                </select>
+                <select id="exp-paidby" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500"></select>
+              </div>
+              <!-- Split Type -->
+              <div>
+                <label class="text-xs font-semibold text-slate-500 block mb-1.5">Split Method</label>
+                <select id="exp-splittype" onchange="renderSplitCustomInputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-indigo-500">
+                  <option value="equal">Equal Split (All Participants)</option>
+                  <option value="exact">Exact Amounts (₹)</option>
+                  <option value="percent">Percentage (%)</option>
+                </select>
+              </div>
+              <div id="custom-split-container" class="hidden space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
+              <p id="exp-error" class="hidden text-xs font-semibold text-rose-600"></p>
+              <button onclick="addExpense()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors">
+                + Record Expense
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Balances, Settlements & Ledger -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Balances & Settlement Plan -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Net Balances</h3>
+              <div id="balances-list" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Simplified Settlement Plan</h3>
+              <div id="settlements-list" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+
+          <!-- Expense Ledger -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-sm font-bold text-slate-900">Expenses Ledger</h3>
+              <input id="exp-search" type="text" placeholder="Search description or payer..." oninput="renderExpensesTable()" class="no-print px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-500 w-full sm:w-56" />
+            </div>
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0">
+                  <tr>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Description</th>
+                    <th class="px-4 py-3">Paid By</th>
+                    <th class="px-4 py-3 text-right">Amount</th>
+                    <th class="px-4 py-3 text-center no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Cleanup Confirmation Modal -->
+  <div id="cleanup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Clean Up Local Data</h3>
+          <p class="text-xs text-slate-500">Choose what you would like to remove from browser storage.</p>
+        </div>
+      </div>
+      <div class="space-y-2 pt-2">
+        <button onclick="clearOldExpenses()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-left text-sm font-semibold text-slate-700">
+          Delete Expenses Only <span class="block text-xs font-normal text-slate-500">Keep participants list intact.</span>
+        </button>
+        <button onclick="clearAllData()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-left text-sm font-semibold text-white">
+          Reset Everything <span class="block text-xs font-normal text-rose-100">Clear all expenses and participants permanently.</span>
+        </button>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeCleanupModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto py-5 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>© 2026 <strong>FinSuite</strong>. All rights reserved.</div>
+      <div>Developed by <span class="font-medium text-slate-700">Aritra Banerjee</span> · <a href="mailto:contact.abanerjee@gmail.com" class="hover:text-indigo-600 transition-colors">contact.abanerjee@gmail.com</a></div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ---------- UTILITIES ----------
+    const formatINR = (num) => {
+      const val = isNaN(num) ? 0 : Math.round(num);
+      return '₹' + val.toLocaleString('en-IN');
+    };
+
+    const showToast = (msg) => {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    };
+
+    function syncFromRange(rngId, inpId, callback) {
+      document.getElementById(inpId).value = document.getElementById(rngId).value;
+      callback();
+    }
+
+    function syncFromInput(inpId, rngId, callback) {
+      const inp = document.getElementById(inpId);
+      const rng = document.getElementById(rngId);
+      let val = parseFloat(inp.value);
+      if (!isNaN(val)) {
+        rng.value = Math.min(Math.max(val, parseFloat(rng.min)), parseFloat(rng.max));
+      }
+      callback();
+    }
+
+    // ---------- NAVIGATION ----------
+    let currentSection = 'home';
+    function navigate(section) {
+      currentSection = section;
+      ['home', 'sip', 'loan', 'split'].forEach(id => {
+        document.getElementById('section-' + id).classList.toggle('hidden', id !== section);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === section;
+        btn.className = active
+          ? 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-sm'
+          : 'nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-300 hover:bg-slate-800 hover:text-white';
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.nav === section;
+        btn.className = active
+          ? 'nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2.5 bg-indigo-600 text-white'
+          : 'nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (section === 'sip') calculateSIP();
+      if (section === 'loan') { calculateEligibility(); calculateEMI(); }
+      if (section === 'split') { renderSplitAll(); }
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+
+    // ---------- SECTION 2: INVESTMENT & SIP CALCULATOR ----------
+    let sipDoughnutChart = null;
+    let sipGrowthChart = null;
+
+    function onTaxCategoryChange() {
+      const cat = document.getElementById('sel-tax-category').value;
+      document.getElementById('tax-sub-equity').classList.toggle('hidden', cat !== 'equity');
+      document.getElementById('tax-sub-slab').classList.toggle('hidden', !(cat === 'debt' || cat === 'liquid'));
+      document.getElementById('tax-sub-commodities').classList.toggle('hidden', cat !== 'commodities');
+      document.getElementById('custom-tax-wrapper').classList.toggle('hidden', cat !== 'custom');
+
+      // Show slab selector as well if commodities STCG is picked
+      calculateSIP();
+    }
+
+    function calculateSIP() {
+      const monthlySIPInput = Math.max(0, parseFloat(document.getElementById('inp-sip-monthly').value) || 0);
+      const lumpsumInput = Math.max(0, parseFloat(document.getElementById('inp-sip-lumpsum').value) || 0);
+      const rAnnual = Math.max(0.1, parseFloat(document.getElementById('inp-inv-rate').value) || 0);
+      const totalMonths = Math.max(1, Math.min(480, parseInt(document.getElementById('inp-inv-months').value) || 1));
+      const stepUp = Math.max(0, parseFloat(document.getElementById('inp-inv-stepup').value) || 0) / 100;
+      const taxCategory = document.getElementById('sel-tax-category').value;
+
+      // Update equivalent years label
+      const eqYears = (totalMonths / 12).toFixed(1);
+      document.getElementById('lbl-inv-years-equiv').textContent = `${eqYears} Yr${eqYears === '1.0' ? '' : 's'}`;
+
+      const rMonth = rAnnual / 12 / 100;
+      let totalInvested = lumpsumInput;
+      let futureValue = lumpsumInput;
+      let totalSipContributed = 0;
+
+      const labels = [];
+      const investedSeries = [];
+      const valueSeries = [];
+
+      let monthlySIP = monthlySIPInput;
+      for (let m = 1; m <= totalMonths; m++) {
+        totalInvested += monthlySIP;
+        totalSipContributed += monthlySIP;
+        futureValue = (futureValue + monthlySIP) * (1 + rMonth);
+
+        // Plot at each year end or at the final month
+        if (m % 12 === 0 || m === totalMonths) {
+          labels.push(m % 12 === 0 ? 'Yr ' + (m / 12) : m + 'm');
+          investedSeries.push(Math.round(totalInvested));
+          valueSeries.push(Math.round(futureValue));
+        }
+
+        // Apply annual SIP step-up every 12 months
+        if (m % 12 === 0) {
+          monthlySIP = monthlySIP * (1 + stepUp);
+        }
+      }
+
+      const preTaxGains = Math.max(0, futureValue - totalInvested);
+
+      // Post-Tax Calculation
+      let estimatedTax = 0;
+      let taxNote = 'Pre-tax (No tax applied)';
+      let badgeText = 'Pre-Tax';
+
+      if (taxCategory === 'equity') {
+        const eqType = document.getElementById('sel-equity-type').value;
+        if (eqType === 'ltcg') {
+          const taxableGains = Math.max(0, preTaxGains - 125000);
+          estimatedTax = taxableGains * 0.125;
+          taxNote = 'Equity LTCG (12.5% > ₹1.25L)';
+          badgeText = 'Equity • LTCG';
+        } else {
+          estimatedTax = preTaxGains * 0.20;
+          taxNote = 'Equity STCG (20% flat)';
+          badgeText = 'Equity • STCG';
+        }
+      } else if (taxCategory === 'debt' || taxCategory === 'liquid') {
+        const slabPct = parseFloat(document.getElementById('sel-tax-slab').value) || 0;
+        estimatedTax = preTaxGains * (slabPct / 100);
+        const catLabel = taxCategory === 'debt' ? 'Debt' : 'Liquid';
+        taxNote = `${catLabel} • ${slabPct}% slab rate`;
+        badgeText = `${catLabel} • ${slabPct}%`;
+      } else if (taxCategory === 'commodities') {
+        const commType = document.getElementById('sel-commodity-type').value;
+        if (commType === 'ltcg') {
+          estimatedTax = preTaxGains * 0.125;
+          taxNote = 'Commodities LTCG (12.5%)';
+          badgeText = 'Commodity • LTCG';
+        } else {
+          // Reveal slab dropdown for commodity STCG
+          document.getElementById('tax-sub-slab').classList.remove('hidden');
+          const slabPct = parseFloat(document.getElementById('sel-tax-slab').value) || 0;
+          estimatedTax = preTaxGains * (slabPct / 100);
+          taxNote = `Commodities STCG (${slabPct}% slab)`;
+          badgeText = `Commodity • ${slabPct}%`;
+        }
+      } else if (taxCategory === 'custom') {
+        const customPct = Math.max(0, Math.min(50, parseFloat(document.getElementById('inp-custom-tax').value) || 0));
+        estimatedTax = preTaxGains * (customPct / 100);
+        taxNote = `${customPct}% custom rate`;
+        badgeText = `Custom • ${customPct}%`;
+      }
+
+      document.getElementById('lbl-holding-badge').textContent = badgeText;
+
+      const postTaxGains = Math.max(0, preTaxGains - estimatedTax);
+      const postTaxMaturity = totalInvested + postTaxGains;
+
+      document.getElementById('res-sip-invested').textContent = formatINR(totalInvested);
+      document.getElementById('res-sip-invested-sub').textContent = `Lump: ${formatINR(lumpsumInput)} • SIP: ${formatINR(totalSipContributed)}`;
+      document.getElementById('res-sip-returns').textContent = formatINR(preTaxGains);
+      document.getElementById('res-sip-pretax-total').textContent = formatINR(futureValue);
+      document.getElementById('res-sip-tax').textContent = formatINR(estimatedTax);
+      document.getElementById('res-sip-tax-note').textContent = taxNote;
+      document.getElementById('res-sip-net-gains').textContent = formatINR(postTaxGains);
+      document.getElementById('res-sip-total').textContent = formatINR(postTaxMaturity);
+
+      // Update Doughnut Chart (Invested vs Post-Tax Returns vs Estimated Tax)
+      const ctxD = document.getElementById('sipDoughnutChart').getContext('2d');
+      if (sipDoughnutChart) sipDoughnutChart.destroy();
+      sipDoughnutChart = new Chart(ctxD, {
+        type: 'doughnut',
+        data: {
+          labels: ['Invested', 'Post-Tax Returns', 'Est. Tax'],
+          datasets: [{
+            data: [Math.round(totalInvested), Math.round(postTaxGains), Math.round(estimatedTax)],
+            backgroundColor: ['#4f46e5', '#10b981', '#f59e0b'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter', size: 10 } } },
+            tooltip: { callbacks: { label: (c) => ' ' + formatINR(c.raw) } }
+          }
+        }
+      });
+
+      // Update Growth Chart
+      const ctxG = document.getElementById('sipGrowthChart').getContext('2d');
+      if (sipGrowthChart) sipGrowthChart.destroy();
+      sipGrowthChart = new Chart(ctxG, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Total Value',
+              data: valueSeries,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 0
+            },
+            {
+              label: 'Invested',
+              data: investedSeries,
+              borderColor: '#4f46e5',
+              backgroundColor: 'transparent',
+              borderDash: [5, 5],
+              tension: 0.2,
+              borderWidth: 2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } } },
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatINR(c.raw)}` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 6, font: { size: 10 } } },
+            y: {
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { size: 10 },
+                callback: (v) => v >= 10000000 ? (v / 10000000).toFixed(1) + 'Cr' : (v / 100000).toFixed(0) + 'L'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- SECTION 3: LOAN & EMI CALCULATOR ----------
+    const loanPresets = {
+      home:      { label: 'Home Loan Eligibility',      rate: 8.5,  maxTenure: 30, baseFoir: 0.55, hasDP: true },
+      car:       { label: 'Car Loan Eligibility',       rate: 9.0,  maxTenure: 7,  baseFoir: 0.50, hasDP: true },
+      education: { label: 'Education Loan Eligibility', rate: 10.5, maxTenure: 15, baseFoir: 0.45, hasDP: false },
+      personal:  { label: 'Personal Loan Eligibility',  rate: 12.0, maxTenure: 5,  baseFoir: 0.45, hasDP: false }
+    };
+    let currentLoanType = 'home';
+    let emiTenureUnit = 'yr';
+    let emiDoughnutChart = null;
+
+    function setLoanSubTab(tab) {
+      const isElig = tab === 'eligibility';
+      document.getElementById('loan-sub-eligibility').classList.toggle('hidden', !isElig);
+      document.getElementById('loan-sub-emi').classList.toggle('hidden', isElig);
+      document.getElementById('btn-loan-tab-elig').className = isElig
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      document.getElementById('btn-loan-tab-emi').className = !isElig
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      if (isElig) calculateEligibility(); else calculateEMI();
+    }
+
+    function selectLoanType(type) {
+      currentLoanType = type;
+      const preset = loanPresets[type];
+      document.querySelectorAll('.loan-type-pill').forEach(p => {
+        const active = p.dataset.ltype === type;
+        p.className = active
+          ? 'loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border bg-slate-900 text-white border-slate-900 shadow-sm'
+          : 'loan-type-pill px-4 py-2 rounded-xl text-sm font-semibold transition-all border bg-white text-slate-700 border-slate-200 hover:border-indigo-300';
+      });
+      const rngT = document.getElementById('rng-elig-tenure');
+      const inpT = document.getElementById('inp-elig-tenure');
+      rngT.max = preset.maxTenure;
+      inpT.max = preset.maxTenure;
+      if (parseInt(inpT.value) > preset.maxTenure) {
+        inpT.value = preset.maxTenure;
+        rngT.value = preset.maxTenure;
+      }
+      document.getElementById('lbl-elig-max-tenure').textContent = `Max: ${preset.maxTenure} Yrs`;
+      document.getElementById('lbl-elig-type-title').textContent = preset.label;
+      document.getElementById('downpayment-wrapper').classList.toggle('hidden', !preset.hasDP);
+      document.getElementById('res-asset-box').classList.toggle('hidden', !preset.hasDP);
+      calculateEligibility();
+    }
+
+    function calculateEligibility() {
+      const preset = loanPresets[currentLoanType];
+      const income = Math.max(0, parseFloat(document.getElementById('inp-elig-income').value) || 0);
+      const existingEMI = Math.max(0, parseFloat(document.getElementById('inp-elig-existing').value) || 0);
+      const score = Math.max(300, Math.min(900, parseInt(document.getElementById('inp-elig-score').value) || 750));
+      const tenureYears = Math.max(1, Math.min(preset.maxTenure, parseInt(document.getElementById('inp-elig-tenure').value) || 10));
+      const baseRate = preset.rate;
+      const dp = preset.hasDP ? Math.max(0, parseFloat(document.getElementById('inp-elig-dp').value) || 0) : 0;
+
+      // Credit Score Tier Logic
+      let foirAdj = 0, rateAdj = 0, tierLabel = '', tierClass = '';
+      if (score >= 750) { foirAdj = 0.05; rateAdj = -0.25; tierLabel = 'Excellent (750+)'; tierClass = 'bg-emerald-100 text-emerald-700'; }
+      else if (score >= 700) { foirAdj = 0; rateAdj = 0; tierLabel = 'Good (700–749)'; tierClass = 'bg-indigo-100 text-indigo-700'; }
+      else if (score >= 650) { foirAdj = -0.05; rateAdj = 0.75; tierLabel = 'Fair (650–699)'; tierClass = 'bg-amber-100 text-amber-700'; }
+      else { foirAdj = -0.15; rateAdj = 1.75; tierLabel = 'Needs Work (<650)'; tierClass = 'bg-rose-100 text-rose-700'; }
+
+      const badge = document.getElementById('badge-credit-tier');
+      badge.textContent = tierLabel;
+      badge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${tierClass}`;
+
+      const foir = Math.max(0.25, Math.min(0.65, preset.baseFoir + foirAdj));
+      const effRate = Math.max(1, baseRate + rateAdj);
+      const maxAffordableEMI = Math.max(0, income * foir - existingEMI);
+
+      const n = tenureYears * 12;
+      const r = effRate / 12 / 100;
+      const maxLoan = maxAffordableEMI > 0 ? maxAffordableEMI * ((Math.pow(1 + r, n) - 1) / (r * Math.pow(1 + r, n))) : 0;
+
+      document.getElementById('res-elig-loan').textContent = formatINR(maxLoan);
+      document.getElementById('res-elig-emi').textContent = formatINR(maxAffordableEMI) + ' / mo';
+      document.getElementById('res-elig-asset').textContent = formatINR(maxLoan + dp);
+      document.getElementById('res-elig-foir').textContent = `${Math.round(foir * 100)}% of Income`;
+      document.getElementById('res-elig-adj').textContent = `${rateAdj > 0 ? '+' : ''}${rateAdj.toFixed(2)}% (${tierLabel})`;
+      document.getElementById('res-elig-effrate').textContent = `~${effRate.toFixed(2)}% p.a.`;
+      document.getElementById('res-elig-rate-note').textContent = `Estimated using ~${effRate.toFixed(2)}% p.a. indicative rate based on loan type & credit score.`;
+    }
+
+    function setEmiTenureUnit(unit) {
+      if (emiTenureUnit === unit) return;
+      const inp = document.getElementById('inp-emi-tenure');
+      const rng = document.getElementById('rng-emi-tenure');
+      const current = parseInt(inp.value) || 1;
+      emiTenureUnit = unit;
+      if (unit === 'mo') {
+        document.getElementById('btn-tenure-mo').className = 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm';
+        document.getElementById('btn-tenure-yr').className = 'px-2.5 py-1 rounded-md text-slate-600';
+        rng.max = 360; inp.max = 360;
+        inp.value = Math.min(360, current * 12);
+        rng.value = inp.value;
+      } else {
+        document.getElementById('btn-tenure-yr').className = 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm';
+        document.getElementById('btn-tenure-mo').className = 'px-2.5 py-1 rounded-md text-slate-600';
+        rng.max = 30; inp.max = 30;
+        inp.value = Math.max(1, Math.round(current / 12));
+        rng.value = inp.value;
+      }
+      calculateEMI();
+    }
+
+    function calculateEMI() {
+      const P = Math.max(0, parseFloat(document.getElementById('inp-emi-amount').value) || 0);
+      const rAnnual = Math.max(0.1, parseFloat(document.getElementById('inp-emi-rate').value) || 0);
+      const tenureInput = Math.max(1, parseInt(document.getElementById('inp-emi-tenure').value) || 1);
+      const n = emiTenureUnit === 'yr' ? tenureInput * 12 : tenureInput;
+      const r = rAnnual / 12 / 100;
+
+      const emi = P > 0 ? (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : 0;
+      const totalPayment = emi * n;
+      const totalInterest = Math.max(0, totalPayment - P);
+
+      document.getElementById('res-emi-monthly').textContent = formatINR(emi);
+      document.getElementById('res-emi-interest').textContent = formatINR(totalInterest);
+      document.getElementById('res-emi-total').textContent = formatINR(totalPayment);
+
+      // Update Doughnut
+      const ctx = document.getElementById('emiDoughnutChart').getContext('2d');
+      if (emiDoughnutChart) emiDoughnutChart.destroy();
+      emiDoughnutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Principal', 'Total Interest'],
+          datasets: [{
+            data: [Math.round(P), Math.round(totalInterest)],
+            backgroundColor: ['#4f46e5', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } } },
+            tooltip: { callbacks: { label: (c) => ' ' + formatINR(c.raw) } }
+          }
+        }
+      });
+
+      // Build Year-by-Year Amortization Table
+      let balance = P;
+      const tbody = document.getElementById('amort-tbody');
+      tbody.innerHTML = '';
+      let yrPrincipal = 0, yrInterest = 0, yrCount = 1;
+
+      for (let m = 1; m <= n; m++) {
+        const interestM = balance * r;
+        const principalM = Math.min(balance, emi - interestM);
+        balance = Math.max(0, balance - principalM);
+        yrPrincipal += principalM;
+        yrInterest += interestM;
+
+        if (m % 12 === 0 || m === n) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="px-6 py-2.5 font-semibold text-slate-700">Year ${yrCount}</td>
+            <td class="px-6 py-2.5 text-right text-indigo-700 font-medium">${formatINR(yrPrincipal)}</td>
+            <td class="px-6 py-2.5 text-right text-amber-600 font-medium">${formatINR(yrInterest)}</td>
+            <td class="px-6 py-2.5 text-right text-slate-900 font-semibold">${formatINR(balance)}</td>
+          `;
+          tbody.appendChild(tr);
+          yrPrincipal = 0; yrInterest = 0; yrCount++;
+        }
+      }
+    }
+
+    function toggleAmortization() {
+      const box = document.getElementById('amort-table-container');
+      const chev = document.getElementById('amort-chevron');
+      box.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    // ---------- SECTION 4: SPLIT EXPENSES (OFFLINE LOCALSTORAGE) ----------
+    const STORAGE_KEY_PEOPLE = 'finsuite_split_people_v1';
+    const STORAGE_KEY_EXPENSES = 'finsuite_split_expenses_v1';
+
+    let people = JSON.parse(localStorage.getItem(STORAGE_KEY_PEOPLE)) || [];
+    let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY_EXPENSES)) || [];
+
+    function saveSplitData() {
+      localStorage.setItem(STORAGE_KEY_PEOPLE, JSON.stringify(people));
+      localStorage.setItem(STORAGE_KEY_EXPENSES, JSON.stringify(expenses));
+      updateStorageMonitor();
+    }
+
+    function updateStorageMonitor() {
+      let totalBytes = 0;
+      for (let key in localStorage) {
+        if (localStorage.hasOwnProperty(key)) {
+          totalBytes += (localStorage[key].length + key.length) * 2;
+        }
+      }
+      const kbUsed = totalBytes / 1024;
+      const limitKB = 5120; // ~5MB typical browser limit
+      const pct = Math.min(100, (kbUsed / limitKB) * 100);
+      document.getElementById('storage-usage-text').textContent = `${kbUsed.toFixed(2)} KB / 5,120 KB (${pct.toFixed(1)}%)`;
+      const bar = document.getElementById('storage-usage-bar');
+      bar.style.width = `${Math.max(1, pct)}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${pct > 80 ? 'bg-rose-500' : pct > 50 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+    }
+
+    function addPerson() {
+      const inp = document.getElementById('inp-person-name');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (people.some(p => p.toLowerCase() === name.toLowerCase())) {
+        showToast('Participant already exists');
+        return;
+      }
+      people.push(name);
+      inp.value = '';
+      saveSplitData();
+      renderSplitAll();
+      showToast(`${name} added`);
+    }
+
+    function removePerson(name) {
+      if (people.length <= 1) {
+        showToast('At least one participant is required');
+        return;
+      }
+      people = people.filter(p => p !== name);
+      saveSplitData();
+      renderSplitAll();
+    }
+
+    function renderSplitCustomInputs() {
+      const type = document.getElementById('exp-splittype').value;
+      const container = document.getElementById('custom-split-container');
+      if (type === 'equal') {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
+      const unit = type === 'exact' ? '₹' : '%';
+      const defaultVal = type === 'percent' ? (100 / people.length).toFixed(1) : '';
+      container.innerHTML = `<div class="text-xs font-semibold text-slate-500 mb-1">Enter share per person (${unit}):</div>` +
+        people.map(p => `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-700 truncate">${p}</span>
+            <input type="number" step="0.01" min="0" data-split-person="${p}" value="${defaultVal}" placeholder="0" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right text-xs bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        `).join('');
+    }
+
+    function addExpense() {
+      const errEl = document.getElementById('exp-error');
+      errEl.classList.add('hidden');
+
+      const desc = document.getElementById('exp-desc').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+      const date = document.getElementById('exp-date').value || new Date().toISOString().split('T')[0];
+      const category = document.getElementById('exp-category').value;
+      const paidBy = document.getElementById('exp-paidby').value;
+      const splitType = document.getElementById('exp-splittype').value;
+
+      if (!desc || isNaN(amount) || amount <= 0 || !paidBy) {
+        errEl.textContent = 'Please enter a valid description, amount, and payer.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const shares = {};
+      if (splitType === 'equal') {
+        const each = amount / people.length;
+        people.forEach(p => shares[p] = each);
+      } else {
+        const inputs = document.querySelectorAll('[data-split-person]');
+        let sum = 0;
+        inputs.forEach(inp => { sum += parseFloat(inp.value) || 0; });
+        if (splitType === 'exact' && Math.abs(sum - amount) > 0.5) {
+          errEl.textContent = `Exact shares total ₹${sum.toFixed(2)}, must equal ₹${amount.toFixed(2)}.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (splitType === 'percent' && Math.abs(sum - 100) > 0.5) {
+          errEl.textContent = `Percentages total ${sum.toFixed(1)}%, must equal 100%.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        inputs.forEach(inp => {
+          const val = parseFloat(inp.value) || 0;
+          shares[inp.dataset.splitPerson] = splitType === 'exact' ? val : (val / 100) * amount;
+        });
+      }
+
+      expenses.unshift({
+        id: Date.now().toString(),
+        desc,
+        amount,
+        date,
+        category,
+        paidBy,
+        splitType,
+        shares
+      });
+
+      document.getElementById('exp-desc').value = '';
+      document.getElementById('exp-amount').value = '';
+      saveSplitData();
+      renderSplitAll();
+      showToast('Expense recorded offline');
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(e => e.id !== id);
+      saveSplitData();
+      renderSplitAll();
+      showToast('Expense deleted');
+    }
+
+    function computeBalancesAndSettlements() {
+      const bal = {};
+      people.forEach(p => bal[p] = 0);
+      expenses.forEach(e => {
+        if (bal[e.paidBy] === undefined) bal[e.paidBy] = 0;
+        bal[e.paidBy] += e.amount;
+        for (const [person, share] of Object.entries(e.shares || {})) {
+          if (bal[person] === undefined) bal[person] = 0;
+          bal[person] -= share;
+        }
+      });
+
+      const debtors = [];
+      const creditors = [];
+      for (const [person, amount] of Object.entries(bal)) {
+        if (amount < -0.01) debtors.push({ person, amount: -amount });
+        else if (amount > 0.01) creditors.push({ person, amount });
+      }
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const settlements = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amount, creditors[j].amount);
+        settlements.push({ from: debtors[i].person, to: creditors[j].person, amount: pay });
+        debtors[i].amount -= pay;
+        creditors[j].amount -= pay;
+        if (debtors[i].amount < 0.01) i++;
+        if (creditors[j].amount < 0.01) j++;
+      }
+      return { bal, settlements };
+    }
+
+    function renderSplitAll() {
+      // Participants tags
+      document.getElementById('participants-list').innerHTML = people.length === 0
+        ? `<span class="text-xs text-slate-400">No participants added yet. Add someone above (e.g., Rohan).</span>`
+        : people.map(p => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">
+          ${p}
+          <button onclick="removePerson('${p.replace(/'/g, "\\'")}')" class="text-indigo-400 hover:text-rose-600 focus:outline-none">&times;</button>
+        </span>
+      `).join('');
+
+      // Paid By dropdown
+      const paidBySel = document.getElementById('exp-paidby');
+      const prev = paidBySel.value;
+      paidBySel.innerHTML = people.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (people.includes(prev)) paidBySel.value = prev;
+
+      renderSplitCustomInputs();
+      renderExpensesTable();
+      updateStorageMonitor();
+
+      // Balances & Settlements
+      const { bal, settlements } = computeBalancesAndSettlements();
+      document.getElementById('balances-list').innerHTML = Object.entries(bal).map(([p, amt]) => {
+        const isPos = amt > 0.01;
+        const isNeg = amt < -0.01;
+        const color = isPos ? 'text-emerald-600' : isNeg ? 'text-rose-600' : 'text-slate-500';
+        const label = isPos ? `gets back ${formatINR(amt)}` : isNeg ? `owes ${formatINR(-amt)}` : 'settled up';
+        return `<div class="flex justify-between items-center py-1.5 border-b border-slate-100 last:border-0">
+          <span class="font-medium text-slate-800">${p}</span>
+          <span class="font-bold text-xs ${color}">${label}</span>
+        </div>`;
+      }).join('');
+
+      document.getElementById('settlements-list').innerHTML = settlements.length === 0
+        ? `<div class="text-xs text-slate-400 py-2">Everyone is settled up!</div>`
+        : settlements.map(s => `
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between text-xs">
+            <span><strong class="text-slate-900">${s.from}</strong> pays <strong class="text-slate-900">${s.to}</strong></span>
+            <span class="font-bold text-emerald-700">${formatINR(s.amount)}</span>
+          </div>
+        `).join('');
+    }
+
+    function renderExpensesTable() {
+      const q = (document.getElementById('exp-search').value || '').toLowerCase();
+      const filtered = expenses.filter(e =>
+        e.desc.toLowerCase().includes(q) ||
+        e.paidBy.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById('expenses-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-10 text-center text-xs text-slate-400">No expenses recorded yet. Add your first expense on the left.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(e => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${e.date}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-900">${e.desc}</div>
+            <div class="text-[11px] text-slate-400">${e.category} • ${e.splitType}</div>
+          </td>
+          <td class="px-4 py-3 text-xs font-medium text-slate-700">${e.paidBy}</td>
+          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatINR(e.amount)}</td>
+          <td class="px-4 py-3 text-center no-print">
+            <button onclick="deleteExpense('${e.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded" title="Delete">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openCleanupModal() { document.getElementById('cleanup-modal').classList.remove('hidden'); }
+    function closeCleanupModal() { document.getElementById('cleanup-modal').classList.add('hidden'); }
+
+    function clearOldExpenses() {
+      expenses = [];
+      saveSplitData();
+      renderSplitAll();
+      closeCleanupModal();
+      showToast('All expenses cleared');
+    }
+
+    function clearAllData() {
+      expenses = [];
+      people = [];
+      localStorage.removeItem(STORAGE_KEY_EXPENSES);
+      localStorage.removeItem(STORAGE_KEY_PEOPLE);
+      saveSplitData();
+      renderSplitAll();
+      closeCleanupModal();
+      showToast('All local data reset');
+    }
+
+    // Export CSV
+    function exportCSV() {
+      const { bal, settlements } = computeBalancesAndSettlements();
+      let csv = 'FinSuite - Expense Split Report\n\n';
+      csv += 'EXPENSES\nDate,Description,Category,Paid By,Split Type,Amount (INR)\n';
+      expenses.forEach(e => {
+        csv += `"${e.date}","${e.desc.replace(/"/g, '""')}","${e.category}","${e.paidBy}","${e.splitType}",${e.amount.toFixed(2)}\n`;
+      });
+      csv += '\nNET BALANCES\nParticipant,Net Balance (INR)\n';
+      Object.entries(bal).forEach(([p, amt]) => { csv += `"${p}",${amt.toFixed(2)}\n`; });
+      csv += '\nSETTLEMENT PLAN\nFrom,To,Amount (INR)\n';
+      settlements.forEach(s => { csv += `"${s.from}","${s.to}",${s.amount.toFixed(2)}\n`; });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FinSuite_Split_Expenses_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV report downloaded');
+    }
+
+    // Export PDF (jsPDF + AutoTable with window.print fallback)
+    function exportPDF() {
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF not loaded');
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const { bal, settlements } = computeBalancesAndSettlements();
+
+        doc.setFontSize(18);
+        doc.setTextColor(30, 27, 75);
+        doc.text('FinSuite — Expense Split Report', 14, 18);
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN')}`, 14, 25);
+
+        // Expenses Table
+        doc.autoTable({
+          startY: 32,
+          head: [['Date', 'Description', 'Category', 'Paid By', 'Amount (INR)']],
+          body: expenses.map(e => [e.date, e.desc, e.category, e.paidBy, e.amount.toFixed(2)]),
+          theme: 'striped',
+          headStyles: { fillColor: [79, 70, 229] }
+        });
+
+        let finalY = doc.lastAutoTable.finalY + 10;
+
+        // Balances Table
+        doc.autoTable({
+          startY: finalY,
+          head: [['Participant', 'Net Balance (INR)', 'Status']],
+          body: Object.entries(bal).map(([p, amt]) => [
+            p,
+            amt.toFixed(2),
+            amt > 0.01 ? 'Gets back' : amt < -0.01 ? 'Owes' : 'Settled'
+          ]),
+          theme: 'grid',
+          headStyles: { fillColor: [16, 185, 129] }
+        });
+
+        finalY = doc.lastAutoTable.finalY + 10;
+
+        // Settlements Table
+        if (settlements.length > 0) {
+          doc.autoTable({
+            startY: finalY,
+            head: [['Payer (From)', 'Receiver (To)', 'Amount to Pay (INR)']],
+            body: settlements.map(s => [s.from, s.to, s.amount.toFixed(2)]),
+            theme: 'striped',
+            headStyles: { fillColor: [15, 23, 42] }
+          });
+        }
+
+        doc.save(`FinSuite_Split_Expenses_${new Date().toISOString().split('T')[0]}.pdf`);
+        showToast('PDF report downloaded');
+      } catch (err) {
+        showToast('Opening print dialog as PDF fallback');
+        window.print();
+      }
+    }
+
+    // ---------- INITIALIZATION ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+      navigate('home');
+      selectLoanType('home');
+      updateStorageMonitor();
+    });
+  </script>
+</body>
+</html>
