@@ -11,16 +11,6 @@ A clean, privacy-first, offline-ready single-page web application for personal f
   - *EMI Calculator*: Monthly EMI calculation with principal/interest breakdown chart and year-by-year amortization schedule.
 - **Split Expenses (Offline)**: Local browser `localStorage` expense tracker with Equal, Exact, and Percentage splits, simplified settlement plan, storage usage monitor, cleanup controls, and CSV/PDF export.
 
-## Deployment (Cloudflare Pages)
-
-1. Push this repository to GitHub or GitLab.
-2. In the **Cloudflare Dashboard**, go to **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-3. Select this repository with the following build settings:
-   - **Framework preset**: `None`
-   - **Build command**: *(leave blank)*
-   - **Build output directory**: `/`
-4. Click **Save and Deploy**.
-
 ## Author
 
 - **Aritra Banerjee** — [contact.abanerjee@gmail.com](mailto:contact.abanerjee@gmail.com)
